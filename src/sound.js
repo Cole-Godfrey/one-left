@@ -72,7 +72,7 @@ export function createSound() {
     },
     stuck() { thud(0, 105, 0.24); click(0.02, 420, 0.06); thud(0.09, 90, 0.1); },
     unscrew() { for (let i = 0; i < 5; i++) click(i * 0.09, 1500 + i * 160, 0.05); ping(0.55, 1870, 0.05, 0.5); ping(0.68, 2210, 0.035, 0.4); },
-    lit(step) { box(0, NOTE.F4 * 2 ** ([0, 4, 7, 9, 12, 16, 19][step] / 12), 0.05, 1.3); },
+    lit(step) { box(0, NOTE.F4 * 2 ** ([0, 4, 7, 9, 12, 16, 19, 21, 24][step] / 12), 0.05, 1.3); },
     chill() { hiss(0, { freq: 900, q: 0.6, gain: 0.24, length: 1.3, to: 380 }); },
     hop() { voice(0, 520 + Math.random() * 120, 820, 0.07, 0.12); },
     land() { thud(0, 120, 0.2); hiss(0, { freq: 700, q: 0.8, gain: 0.07, length: 0.07 }); },
@@ -196,6 +196,10 @@ export function createSound() {
       env(tone(at, 'sine', freq * k, freq * k, length * l), at, level * g, 0.003, length * l).connect(wet);
     }
     click(at, 3600, level * 0.12);
+  }
+  // a sound that fails must never stop the game
+  for (const [name, { value }] of Object.entries(Object.getOwnPropertyDescriptors(s))) {
+    if (typeof value === 'function') s[name] = (...a) => { try { return value(...a); } catch (e) { console.warn(`no ${name} sound`, e); } };
   }
   return s;
 }

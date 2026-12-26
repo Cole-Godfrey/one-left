@@ -67,7 +67,7 @@ function brassLine(g, x, y, w, h) {
 }
 
 // the automat's front. `area` is in wall units, `ppu` is pixels per unit
-export function wall(area, ppu) {
+export function wall(area, ppu, signAt = 0) {
   return canvas(area.w * ppu, area.h * ppu, (g) => {
     g.scale(ppu, ppu);
     g.translate(-area.x, -area.y);
@@ -136,7 +136,7 @@ export function wall(area, ppu) {
       g.fill();
     }
 
-    sign(g);
+    sign(g, signAt);
     howTo(g);
     ledge(g, x, w, y + h);
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -215,7 +215,7 @@ export function homeWall(area, ppu) {
   });
 }
 
-function sign(g) {
+function sign(g, at) {
   const S = { x: -1.6, y: -2.36, w: 3.2, h: 0.52 };
   g.save();
   g.shadowColor = 'rgba(0,0,0,.5)';
@@ -232,7 +232,7 @@ function sign(g) {
   g.strokeStyle = 'rgba(214,166,96,.6)';
   roundRect(g, S.x + 0.045, S.y + 0.045, S.w - 0.09, S.h - 0.09, 0.03);
   g.stroke();
-  text(g, 'pet automat', 0, S.y + S.h * 0.56, 0.36, '#f0dfb6', SERIF, 0.05);
+  text(g, 'pet automat', at, S.y + S.h * 0.56, 0.36, '#f0dfb6', SERIF, 0.05);
 }
 
 // canvas text gets blurry below a few px, so it is set large and scaled down

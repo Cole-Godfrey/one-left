@@ -56,7 +56,8 @@ export function createScene(canvas, { home = false } = {}) {
     }
     const ppu = Math.min(view.base * dpr, Math.sqrt(8e6 / (view.area.w * view.area.h)));
     if (view.wall) G.gl.deleteTexture(view.wall);
-    view.wall = G.texture(paint.wall(view.area, ppu));
+    // on phones the buttons sit on the right end of the sign
+    view.wall = G.texture(paint.wall(view.area, ppu, view.tall && (w / 2 - 102) / view.base < 1.15 ? -0.37 : 0));
   }
 
   const near = (x, y, m) => Math.abs(x - S.cam.x) < view.w / S.cam.zoom / 2 + m && Math.abs(y - S.cam.y) < view.h / S.cam.zoom / 2 + m;
@@ -78,7 +79,7 @@ export function createScene(canvas, { home = false } = {}) {
   function inTube(i, j) {
     const [ax, ay] = centreOf(i), [bx, by] = centreOf(j);
     const flat = ay === by;
-    return { clipped: 1, clipA: [ax, ay, R_OUT - 0.004, 0], clipB: [bx, by, R_OUT - 0.004, 0], clipT: [(ax + bx) / 2, (ay + by) / 2, flat ? PITCH_X / 2 - R_BEZEL : 0.118, flat ? 0.118 : PITCH_Y / 2 - R_BEZEL] };
+    return { clipped: 1, clipA: [ax, ay, R_OUT - 0.004, 0], clipB: [bx, by, R_OUT - 0.004, 0], clipT: [(ax + bx) / 2, (ay + by) / 2, flat ? PITCH_X / 2 - R_OUT : 0.118, flat ? 0.118 : PITCH_Y / 2 - R_OUT] };
   }
 
   function sprite(texture, x, y, w, h, { spin = 0, light = [1, 1, 1], alpha = 1, clip = everywhere } = {}) {
@@ -112,7 +113,7 @@ export function createScene(canvas, { home = false } = {}) {
       const x = (ax + bx) / 2;
       const y = (ay + by) / 2;
       if (!near(x, y, 0.3)) continue;
-      const half = (t.tall ? PITCH_Y : PITCH_X) / 2 - R_BEZEL + 0.03;
+      const half = (t.tall ? PITCH_Y : PITCH_X) / 2 - R_OUT;
       const da = t.tall ? 4 : 2;
       const db = t.tall ? 1 : 8;
       const oa = openness(t.a, da, s.turn[t.a]), ob = openness(t.b, db, s.turn[t.b]);
@@ -129,13 +130,16 @@ export function createScene(canvas, { home = false } = {}) {
     const parallax = (i) => { const [x, y] = centreOf(i); return [(cam.x - x) * 0.014 + s.lean[0] * 0.012, (cam.y - y) * 0.014 + s.lean[1] * 0.012]; };
     const shown = rooms.filter((i) => near(...centreOf(i), 0.55));
 
+    const [here, there] = s.passing; // the two rooms it is moving between
+    const throughOf = (i) => { const j = i === here ? there : i === there ? here : -1; return j < 0 ? [0, 0] : [Math.sign((j % 3) - (i % 3)), Math.sign(Math.floor(j / 3) - Math.floor(i / 3))]; };
+    const doorsOf = (i) => SIDES.map((d) => (!home && ROOMS[i].open & d ? 1 : 0));
+
     for (const i of shown) {
       const [x, y] = centreOf(i);
-      const open = home ? 0 : ROOMS[i].open;
       G.quad(prog.room, [x, y, R_OUT + 0.015, R_OUT + 0.015], {
         paper: papers, cell: [i % 3, Math.floor(i / 3)], turn: s.turn[i], cold: s.cold[i], shift: parallax(i),
         bright: i === 8 ? 0 : s.lit[i], bulb: i === 8 ? s.lamp : 0,
-        doors: SIDES.map((d) => (open & d ? 1 : 0)),
+        doors: doorsOf(i),
         beam: SIDES.map((d) => arriving(i, d, glowing, s.step, s.turn)),
       });
     }
@@ -143,22 +147,26 @@ export function createScene(canvas, { home = false } = {}) {
     for (const i of shown) {
       if (s.swing > 0.02 && i === 8) continue;
       const [x, y] = centreOf(i);
-      G.quad(prog.glass, [x, y, R_OUT, R_OUT], { frost, cold: s.cold[i], seed: i, bright: i === 8 ? 0 : s.lit[i], bulb: i === 8 ? s.lamp : 0, shift: parallax(i) });
+      G.quad(prog.glass, [x, y, R_OUT, R_OUT], { frost, turn: s.turn[i], doors: doorsOf(i), cold: s.cold[i], seed: i, bright: i === 8 ? 0 : s.lit[i], bulb: i === 8 ? s.lamp : 0, shift: parallax(i) });
     }
     s.onGlass?.();
     for (const i of shown) {
       const [x, y] = centreOf(i);
       // the last window swings open on its left side
       const wide = i === 8 ? Math.cos(s.swing || 0) : 1;
-      G.quad(prog.bezel, [x - 0.42 * (1 - wide), y, 0.55 * wide, 0.55], { squash: wide, turn: s.turn[i], bright: glowing[i], handles: s.handles[i], glow: s.glow[i] });
+      G.quad(prog.bezel, [x - 0.42 * (1 - wide), y, 0.55 * wide, 0.55], {
+        squash: wide, turn: s.turn[i], doors: doorsOf(i), bright: glowing[i], cold: s.cold[i], glow: s.glow[i],
+        handles: s.handles[i], dull: s.dull * (1 - s.handles[i]), through: throughOf(i),
+        whole: i === 8 ? Math.min(1, (s.swing || 0) * 5) : 0,
+      });
     }
     for (const [from, to, slide, show] of s.chains) {
       const [ax, ay] = centreOf(from), [bx, by] = centreOf(to);
       const tall = ax === bx;
       const along = (tall ? PITCH_Y : PITCH_X) / 2;
-      const long = along + R_BEZEL + 0.05, wide = R_BEZEL + 0.05;
+      const long = along + R_BEZEL + 0.1, wide = R_BEZEL + 0.1;
       const w = 0.16 * (glowing[from] + glowing[to]) * show;
-      G.quad(prog.chain, [(ax + bx) / 2, (ay + by) / 2, tall ? wide : long, tall ? long : wide], { along, tall: tall ? 1 : 0, slide, warm: [w, w * 0.72, w * 0.4] });
+      G.quad(prog.chain, [(ax + bx) / 2, (ay + by) / 2, tall ? wide : long, tall ? long : wide], { along, tall: tall ? 1 : 0, way: bx + by > ax + ay ? 1 : -1, show, slide, warm: [w, w * 0.72, w * 0.4] });
     }
     for (const i of rooms) {
       const [x, y] = paint.plateAt(i);

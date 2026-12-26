@@ -48,7 +48,7 @@ export function* wake(g) {
   const c = g.critter;
   g.dimTo = 0;
   g.lampTo = 0;
-  yield* g.move(() => g.close(LAMP, 1.05), 1.1);
+  yield* g.move(() => g.close(LAMP, g.scene.view.tall ? 1 : 0.8), 1.1);
   g.sound.tick();
   g.lampTo = 1;
   c.lids = 0.3;
@@ -111,11 +111,11 @@ function* pass(g, who, { back = false, seconds = 4.2, stop = 0, size = 1 } = {})
 const EVENTS = [
   function* () { /* monday starts in the evening */ },
   function* (g) {
-    yield* g.together(pass(g, 'plain', { back: true, seconds: 3.4, stop: 1.1 }), (function* () { yield* g.wait(0.6); yield* pass(g, 'umbrella', { seconds: 3 }); })());
+    yield* g.together(pass(g, 'plain', { back: true, seconds: 2.4, stop: 0.9 }), (function* () { yield* g.wait(0.5); yield* pass(g, 'umbrella', { seconds: 2.4 }); })());
   },
   function* (g) {
-    yield* g.together(pass(g, 'child', { back: true, seconds: 4 }), (function* () {
-      yield* g.wait(2);
+    yield* g.together(pass(g, 'child', { back: true, seconds: 3.2 }), (function* () {
+      yield* g.wait(1.6);
       g.sound.glass();
       g.items.list.drift.show = 1;
       g.night = { ...NIGHTS[2], boarded: [] };
@@ -124,10 +124,10 @@ const EVENTS = [
     })());
   },
   function* (g) {
-    yield* pass(g, 'hat', { back: true, seconds: 3.4, stop: 1.6 });
+    yield* pass(g, 'hat', { back: true, seconds: 2.5, stop: 1.2 });
   },
   function* (g) {
-    yield* g.together(pass(g, 'plain', { seconds: 2.7 }), (function* () { yield* g.wait(0.9); yield* pass(g, 'umbrella', { back: true, seconds: 3 }); })());
+    yield* g.together(pass(g, 'plain', { seconds: 2.3 }), (function* () { yield* g.wait(0.5); yield* pass(g, 'umbrella', { back: true, seconds: 2.4 }); })());
   },
   function* (g) {
     g.critter.look = centreOf(7);
@@ -138,8 +138,8 @@ const EVENTS = [
       g.critter.m.ear.v += 9;
       g.shake = 0.01;
     }
-    yield* g.wait(0.5);
-    yield* pass(g, 'hat', { seconds: 3 });
+    yield* g.wait(0.3);
+    yield* pass(g, 'hat', { seconds: 2.3 });
   },
 ];
 
@@ -150,10 +150,10 @@ function* day(g, n) {
   g.dayTo = 1;
   g.glowGoal = -1;
   g.sound.wind(0.02, 420);
-  yield* g.wait(0.7);
+  yield* g.wait(0.4);
   g.ui.say(WORDS.days[n]);
   g.setPrice(NIGHTS[n].price, n ? NIGHTS[n - 1].price : null);
-  yield* g.wait(0.7);
+  yield* g.wait(0.5);
   yield* EVENTS[n](g);
   c.look = null;
   c.mood = 'sad';
@@ -163,13 +163,13 @@ function* day(g, n) {
   g.dayTo = 0;
   g.ui.say('');
   g.sound.wind(NIGHTS[n].cold === undefined ? 0.035 : 0.06, 330);
-  yield* g.wait(0.8);
+  yield* g.wait(0.5);
 }
 
 function* unscrew(g, which) {
   for (const i of which) {
     g.sound.unscrew();
-    yield* g.tween(0.35, (k) => { g.drums.handles[i] = 1 - k; });
+    yield* g.tween(0.28, (k) => { g.drums.handles[i] = 1 - k; });
   }
 }
 
@@ -180,17 +180,21 @@ function* night(g, n) {
   g.setNight(n);
   g.sound.ratchet(3);
   yield* g.wait(0.9);
-  g.ui.say(WORDS.wants[n], n === 0 ? WORDS.how : n === 3 ? WORDS.chain : '');
+  const more = { 0: WORDS.how, 2: WORDS.cold, 3: WORDS.chain }[n] || '';
+  g.ui.say(WORDS.wants[n], more);
   g.glowGoal = night.goal;
   g.turnsMade = 0;
-  g.lastTurn = g.time;
+  g.lastTurn = g.playingSince = g.time;
+  g.stuckAt = 0;
   g.playing = true;
-  let told = false;
+  let told = 0;
   for (;;) {
     yield;
+    // say why nothing happened, for a few seconds
+    if (g.stuckAt > told) { told = g.stuckAt; g.ui.say(WORDS.wants[n], WORDS.stuck); }
+    if (told && g.time > told + 4) { told = g.stuckAt = 0; g.ui.say(WORDS.wants[n], more); }
     if (g.chill > 0.45) {
       if (c.mood !== 'cold') { c.mood = 'cold'; g.sound.chill(); g.sound.sigh(); }
-      if (n === 2 && !told) { told = true; g.ui.say(WORDS.wants[n], WORDS.cold); }
     } else c.mood = g.lit[night.goal] > 0.6 ? 'keen' : 'calm';
     if (!g.drums.moving() && g.solved() && c.mode === 'stand' && g.chill < 0.2) break;
   }

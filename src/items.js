@@ -479,15 +479,15 @@ function tag(write) {
 
 export const priceTag = (price, old) => tag((g) => {
   if (old) {
-    text(g, old, -0.045, 0.1, 0.09, 'rgba(58,44,34,.6)', HAND, 0.006);
+    text(g, old, -0.058, 0.084, 0.07, 'rgba(58,44,34,.75)', HAND, 0.004);
     g.strokeStyle = '#a5281d';
-    g.lineWidth = 0.008;
+    g.lineWidth = 0.007;
     g.beginPath();
-    g.moveTo(-0.11, 0.11);
-    g.lineTo(0.024, 0.088);
+    g.moveTo(-0.112, 0.093);
+    g.lineTo(-0.002, 0.076);
     g.stroke();
   }
-  text(g, price, 0.004, old ? 0.196 : 0.165, old ? 0.16 : 0.18, '#201712', HAND, 0.014);
+  text(g, price, old ? 0.012 : 0.004, old ? 0.199 : 0.165, old ? 0.142 : 0.18, '#201712', HAND, 0.013);
 });
 
 // what the tag says once somebody has put a dollar in

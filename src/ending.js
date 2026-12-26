@@ -55,23 +55,25 @@ function* shut(g, door) {
 function askForADollar(g, door) {
   const { ui } = g;
   const { el } = ui;
-  const waiting = door.since ? ` nobody has opened it yet. it has been waiting for ${howLong(door.since)}.` : '';
+  const waiting = door.since ? ` it has been waiting for ${howLong(door.since)}.` : '';
 
   const first = () => ui.panel(
-    el('p', { textContent: 'it takes a dollar.' }),
+    el('p', { textContent: `it takes a dollar. with card fees that’s ${door.price}.` }),
     el('p', { textContent: 'this window opens once. whoever opens it names the animal, and decides if it goes home with them or goes free. everyone who plays after that will see what happened.' }),
     el('div', { className: 'row' },
       door.pay ? el('button', { className: 'plate', onclick: choose }, 'open the window ', el('b', { textContent: door.price })) : el('span', { className: 'small', textContent: 'the slot isn’t taking coins yet. come back soon.' }),
       el('button', { className: 'plain', textContent: 'not me', onclick: notMe })),
-    el('p', { className: 'small', textContent: `a dollar for the window, ${door.fee} for card fees.${waiting}` }),
+    el('p', { className: 'small', textContent: `nobody has opened it yet.${waiting}` }),
   );
 
   function notMe() {
-    const share = el('button', { className: 'plate', textContent: navigator.share ? 'tell somebody' : 'copy the link' });
+    // on computers the share menu is slow and easy to miss
+    const menu = navigator.share && matchMedia('(pointer: coarse)').matches;
+    const share = el('button', { className: 'plate', textContent: menu ? 'tell somebody' : 'copy the link' });
     share.onclick = async () => {
       const url = SITE;
       try {
-        if (navigator.share) await navigator.share({ title: 'one left', text: 'the last window costs $1 and only opens once, for everyone. it’s still shut.', url });
+        if (menu) await navigator.share({ title: 'one left', text: 'the last window costs $1 and only opens once, for everyone. it’s still shut.', url });
         else { await navigator.clipboard.writeText(url); share.textContent = 'copied'; }
       } catch { /* closed the share sheet */ }
     };
@@ -85,7 +87,7 @@ function askForADollar(g, door) {
   function choose() {
     ui.panel(planForm(ui, {
       go: ['put in ', el('b', { textContent: door.price })],
-      small: 'you pay on stripe’s page and come straight back here. it shows up as “universal” on your statement.',
+      small: 'you pay on stripe’s page and come straight back. the money goes to cole godfrey, who put this online. your statement will say “universal”, the name of the stripe account.',
       back: first,
       done(plan) {
         if (!HERE && !framed) {
@@ -105,11 +107,11 @@ function askForADollar(g, door) {
 // what happens to it, and the two names
 export function planForm(ui, { go, small, back, done }) {
   const { el } = ui;
-  const pick = (value, text, checked) => el('label', { className: 'pick' }, el('input', { type: 'radio', name: 'how', value, checked }), text);
+  const pick = (value, text, more, checked) => el('label', { className: 'pick' }, el('input', { type: 'radio', name: 'how', value, checked }), el('span', {}, text, el('small', { textContent: more })));
   const name = el('input', { maxLength: 20, placeholder: 'misc.', autocomplete: 'off', spellcheck: false });
   const by = el('input', { maxLength: 24, placeholder: 'if you like', autocomplete: 'off', spellcheck: false });
   const form = el('form', {},
-    el('fieldset', {}, el('legend', { textContent: 'what happens to it?' }), pick('home', 'it comes home with me', true), pick('free', 'it goes free')),
+    el('fieldset', {}, el('legend', { textContent: 'what happens to it?' }), pick('home', 'it comes home with me', 'you get a page where it lives, to keep', true), pick('free', 'it goes free', 'it walks off into the snow to find the others')),
     el('label', { className: 'field' }, 'its name', name),
     el('label', { className: 'field' }, 'your name, for the tag', by),
     el('div', { className: 'row' }, el('button', { className: 'plate' }, ...go), back ? el('button', { className: 'plain', type: 'button', textContent: 'back', onclick: back }) : ''),

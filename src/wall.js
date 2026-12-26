@@ -78,10 +78,13 @@ export function turnedWith(night, i) {
   return all;
 }
 
-// shortest list of turns that solves the night from here: [{ drum, by }]
+// how far a window is from the lamp
+const far = (i) => 2 - (i % 3) + 2 - Math.floor(i / 3);
+
+// fewest clicks that solve the night from here: [{ drum, by }], starting at the lamp.
+// a click is a quarter turn clockwise
 export function solve(night, start) {
-  const drums = night.handles;
-  const key = (t) => t.reduce((n, q) => n * 4 + mod4(q), 0);
+  const key = (t) => t.reduce((n, q) => n * 4 + q, 0);
   const first = start.map(mod4);
   if (isSolved(night, first)) return [];
   const seen = new Map([[key(first), null]]);
@@ -89,20 +92,18 @@ export function solve(night, start) {
   while (edge.length) {
     const next = [];
     for (const turns of edge) {
-      for (const drum of drums) {
-        for (const by of [1, -1]) {
-          const t = turns.slice();
-          for (const j of turnedWith(night, drum)) t[j] = mod4(t[j] + by);
-          const k = key(t);
-          if (seen.has(k)) continue;
-          seen.set(k, { from: key(turns), drum, by });
-          if (isSolved(night, t)) {
-            const steps = [];
-            for (let s = seen.get(k); s; s = seen.get(s.from)) steps.unshift({ drum: s.drum, by: s.by });
-            return steps;
-          }
-          next.push(t);
+      for (const drum of night.handles) {
+        const t = turns.slice();
+        for (const j of turnedWith(night, drum)) t[j] = mod4(t[j] + 1);
+        const k = key(t);
+        if (seen.has(k)) continue;
+        seen.set(k, { from: key(turns), drum, by: 1 });
+        if (isSolved(night, t)) {
+          const steps = [];
+          for (let s = seen.get(k); s; s = seen.get(s.from)) steps.unshift({ drum: s.drum, by: 1 });
+          return steps.sort((a, b) => far(a.drum) - far(b.drum));
         }
+        next.push(t);
       }
     }
     edge = next;

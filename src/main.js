@@ -64,13 +64,13 @@ let view = () => {
   const { w, h, tall } = g.scene.view;
   const [x, y] = centreOf(LAMP);
   if (tall) {
-    // window above, name plate just clear of the title
+    // window above, with its plate and price tag just clear of the title
     const free = ui.intro.getBoundingClientRect().top - 8;
-    const zoom = Math.min(w * 0.88, free / 1.24);
-    const mid = free - 0.69 * zoom;
+    const zoom = Math.min(w * 0.88, free / 1.36);
+    const mid = free - 0.82 * zoom;
     return { x, y: y + (h / 2 - mid) / zoom, zoom };
   }
-  const zoom = Math.min((h * 0.74) / 0.95, (w * 0.46) / 0.95);
+  const zoom = Math.min((h * 0.74) / 0.95, (w * 0.4) / 0.95);
   return { x: x + ((0.5 - 0.31) * w) / zoom, y: y + 0.03, zoom };
 };
 

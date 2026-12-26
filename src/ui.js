@@ -45,15 +45,19 @@ export function createUi() {
     el,
   };
   mute.addEventListener('click', () => ui.mute());
-  $('#about-open').addEventListener('click', () => { about.showModal(); about.scrollTop = 0; about.focus(); });
+  $('#about-open').addEventListener('click', () => { about.showModal(); about.firstChild.scrollTop = 0; about.focus(); });
+  about.addEventListener('close', () => document.activeElement?.blur());
   about.addEventListener('click', (e) => { if (e.target === about || e.target.closest('[data-close]')) about.close(); });
   return ui;
 }
 
 export function fillAbout(ui, door) {
   const q = (title, text) => [el('h2', { textContent: title }), el('p', { textContent: text })];
-  ui.about.replaceChildren(
-    ...q('what is this?', 'a short game about the last animal in a coin-operated pet shop. it’s free and takes about six minutes.'),
+  const page = el('div', { tabIndex: 0 },
+    ...q('how do i play?', 'turn the windows so the light from its lamp gets to the room it wants to see. light goes through where two openings meet.'),
+    el('p', { textContent: 'click or tap a window for a quarter turn. drag its ring to turn it the other way.' }),
+    el('p', { textContent: 'a window without handles is stuck. a chain turns the next window too, but only the way its arrows point. later on one window is broken, and if its cold air reaches the lamp, the lamp goes out.' }),
+    ...q('what is this?', 'a short puzzle game about the last animal in a coin-operated pet shop. it’s free and takes about six minutes.'),
     ...(door.open ? [] : [
       ...q('what does the dollar do?', 'it opens the last window. that can only happen once. whoever does it names the animal and decides if it goes home with them or goes free. after that, everyone who plays sees that ending.'),
       ...q('what do i get?', 'you choose the ending, and your name goes on the tag if you want. rude names won’t be shown. if it goes home with you, you get a page where it lives. you can save it as a file, and it works offline.'),
@@ -61,8 +65,9 @@ export function fillAbout(ui, door) {
       ...q('what if two people pay at once?', 'the payment page closes after one sale. if a second payment still gets through, it’s refunded in full.'),
     ]),
     ...q('does it track me?', 'no. there are no cookies, ads or analytics. your progress is kept in your own browser.'),
-    el('p', {}, el('br'), 'the code is on ', el('a', { href: 'https://github.com/Cole-Godfrey/one-left', target: '_blank', textContent: 'github' }), '.'),
-    el('button', { className: 'plain', textContent: 'close' }),
+    el('p', {}, 'the code is on ', el('a', { href: 'https://github.com/Cole-Godfrey/one-left', target: '_blank', textContent: 'github' }), '.'),
   );
-  ui.about.lastChild.dataset.close = '1';
+  const close = el('button', { className: 'plain', textContent: 'close' });
+  close.dataset.close = '1';
+  ui.about.replaceChildren(page, close);
 }

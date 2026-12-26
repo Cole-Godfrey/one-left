@@ -1,4 +1,4 @@
-// mouse, touch and keys. tap a window to turn it, or drag the ring round
+// mouse, touch and keys. tap a window to turn it clockwise, or drag the ring either way
 import { centreOf } from './scene.js';
 
 export function listen(canvas, g) {
@@ -49,7 +49,7 @@ export function listen(canvas, g) {
     const angle = Math.atan2(p.y - down.cy, p.x - down.cx);
     if (!down.dragging && Math.hypot(p.sx - down.sx, p.sy - down.sy) > 9 && g.playing) {
       down.dragging = drums.grab(down.i, down.angle);
-      if (!down.dragging) { drums.nudge(down.i, 1); down = null; return; }
+      if (!down.dragging) { drums.nudge(down.i, 1); g.stuckAt = g.time; down = null; return; }
       canvas.style.cursor = 'grabbing';
     }
     if (down.dragging) drums.drag(angle);
@@ -62,8 +62,7 @@ export function listen(canvas, g) {
     if (down.dragging) {
       if (drums.release()) g.turnsMade++;
     } else if (g.playing && e.type === 'pointerup') {
-      // the left half turns it left, the right half turns it right
-      if (drums.nudge(down.i, down.x < down.cx ? -1 : 1)) g.turnsMade++;
+      if (drums.nudge(down.i, 1)) g.turnsMade++; else g.stuckAt = g.time;
     }
     down = null;
     canvas.style.cursor = '';
@@ -73,7 +72,8 @@ export function listen(canvas, g) {
   canvas.addEventListener('pointerleave', () => { if (!down) g.pointer = null; });
 
   addEventListener('keydown', (e) => {
-    if (e.target.closest?.('button, a, input, dialog') && (e.key === 'Enter' || e.key === ' ')) return;
+    if (e.target.closest?.('input')) return; // typing a name
+    if (e.target.closest?.('button, a, dialog') && (e.key === 'Enter' || e.key === ' ')) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const steps = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     if (g.playing && steps[e.key]) {
@@ -88,7 +88,7 @@ export function listen(canvas, g) {
       sound.start();
       g.tapped = { at: g.time };
       if (!g.playing) g.hurry = 0.6;
-      if (g.playing && picked >= 0 && drums.nudge(picked, e.shiftKey ? -1 : 1)) g.turnsMade++;
+      if (g.playing && picked >= 0) { if (drums.nudge(picked, e.shiftKey ? -1 : 1)) g.turnsMade++; else g.stuckAt = g.time; }
       e.preventDefault();
     } else if (e.key === 'm') g.ui.mute();
     else return;

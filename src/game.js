@@ -34,6 +34,7 @@ export function createGame(canvas, ui, { home = false } = {}) {
     cam: { x: 0, y: 0, zoom: 200 },
     day: 0, dayTo: 0,
     dim: 1, dimTo: 0,
+    dull: 0,               // 1 while you play: stuck windows lose their shine
     lampOn: 1, lampTo: 1,
     snow: 1,
     lit: ZERO.slice(), step: ZERO.map(() => 99), cold: ZERO.slice(), chill: 0,
@@ -43,6 +44,7 @@ export function createGame(canvas, ui, { home = false } = {}) {
     tag: { now: priceTag('$20'), swing: 0, v: 0, show: 1 },
     lean: [0, 0],
     turnsMade: 0,
+    stuckAt: 0,            // when a window without handles was last tried
     extras: [],            // things a scene wants to draw: { where, draw }
   };
   const slot = coinSlot();
@@ -166,7 +168,15 @@ export function createGame(canvas, ui, { home = false } = {}) {
   g.setMarks = (n) => { marks = tallies(n); };
   g.quarters = () => drums.quarter.map(mod4);
   g.solved = () => g.night && isSolved(g.night, g.quarters());
-  g.nextTurn = () => (g.night ? (solve(g.night, g.quarters()) || [])[0] : null);
+  let known = '', nextOne = null;
+  g.nextTurn = () => {
+    if (!g.night) return null;
+    const now = NIGHTS.indexOf(g.night) + g.quarters().join('');
+    if (now !== known) { known = now; nextOne = (solve(g.night, g.quarters()) || [])[0]; }
+    return nextOne;
+  };
+  // seconds until it helps you. sooner on the first night, or if you've been at it for a while
+  const patience = () => (g.night === NIGHTS[0] ? 4 : g.turnsMade > 14 || g.time - g.playingSince > 75 ? 3 : 10);
   g.path = () => route(LAMP, g.night.goal, g.quarters(), g.night.boarded);
 
   // where it looks while you play: at your finger, at you, and after a while
@@ -176,7 +186,7 @@ export function createGame(canvas, ui, { home = false } = {}) {
     const p = g.pointer;
     if (p && g.time - p.at < 2.2) return [p.x, p.y];
     const stuck = g.time - Math.max(g.lastTurn || 0, g.nightAt || 0);
-    if (stuck > (g.night === NIGHTS[0] ? 4 : 11)) {
+    if (stuck > patience()) {
       const next = g.nextTurn();
       if (next) return centreOf(next.drum);
     }
@@ -194,8 +204,7 @@ export function createGame(canvas, ui, { home = false } = {}) {
     g.time += dt;
     if (g.playing) {
       critter.look = lookAbout();
-      // the first night shows you sooner
-      const next = g.time - (g.lastTurn || 0) > (g.night === NIGHTS[0] ? 7 : 24) ? g.nextTurn() : null;
+      const next = g.time - (g.lastTurn || 0) > patience() * 1.8 ? g.nextTurn() : null;
       for (let i = 0; i < 9; i++) {
         const wanted = (next && next.drum === i ? 0.35 + 0.3 * Math.sin(g.time * 4) : 0) + (g.picked === i ? 0.45 : 0);
         drums.glow[i] = near(drums.glow[i], wanted, 6, dt);
@@ -227,6 +236,7 @@ export function createGame(canvas, ui, { home = false } = {}) {
     }
     g.day = near(g.day, g.dayTo, 1.8, dt);
     g.dim = near(g.dim, g.dimTo, 3, dt);
+    g.dull = near(g.dull, g.playing ? 1 : 0, 2.5, dt);
 
     const c = critter;
     const m = c.m;
@@ -249,7 +259,7 @@ export function createGame(canvas, ui, { home = false } = {}) {
     paintAnimal();
     scene.draw({
       ...on, cam: g.cam, time: g.time, day: g.day, lit: g.lit, step: g.step, cold: g.cold, lamp: g.lit[LAMP], turn: drums.seen(g.time),
-      handles: drums.handles, glow: drums.glow, lean: g.lean, snow: g.snow, dim: g.dim, plateGlow: g.plateGlow, bulge: critter.bulge,
+      handles: drums.handles, glow: drums.glow, dull: g.dull, passing: critter.to >= 0 ? [critter.room, critter.to] : [-1, -1], lean: g.lean, snow: g.snow, dim: g.dim, plateGlow: g.plateGlow, bulge: critter.bulge,
       chains: g.chains.map(([a, b, show]) => [a, b, drums.slide[a], show]), swing: g.swing || 0,
     });
   };

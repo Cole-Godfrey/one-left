@@ -7,6 +7,22 @@ const float R_IN = ${R_IN}, R_OUT = ${R_OUT}, R_BEZEL = ${R_BEZEL}, GAP = ${GAP}
 const float R_BACK = .292;
 `;
 
+const DOORS = `
+uniform vec4 doors;   // up, right, down, left before turning
+const vec2 SIDE[4] = vec2[4](vec2(0, -1), vec2(1, 0), vec2(0, 1), vec2(-1, 0));
+
+// how far inside a doorway a point of the ring is, >0 is open
+float door(vec2 q) {
+  float g = -1.;
+  for (int k = 0; k < 4; k++) {
+    if (doors[k] < .5) continue;
+    vec2 s = SIDE[k];
+    if (dot(q, s) > 0.) g = max(g, GAP - abs(dot(q, vec2(-s.y, s.x))));
+  }
+  return g;
+}
+`;
+
 // enamel wall, lit by the street at night and by whichever windows are on
 export const WALL = `
 uniform sampler2D paint;
@@ -26,25 +42,12 @@ void main() {
 }`;
 
 // one drum: wallpaper at the back, slatted inside, ring with doors in it
-export const ROOM = SIZES + `
+export const ROOM = SIZES + DOORS + `
 uniform sampler2D paper;
 uniform vec2 cell;
 uniform float turn, bright, bulb, cold;
-uniform vec4 doors;   // up, right, down, left before turning
 uniform vec4 beam;    // light waiting in the tube on each side
 uniform vec2 shift;   // parallax
-const vec2 SIDE[4] = vec2[4](vec2(0, -1), vec2(1, 0), vec2(0, 1), vec2(-1, 0));
-
-// how far inside a doorway a point of the ring is, >0 is open
-float door(vec2 q) {
-  float g = -1.;
-  for (int k = 0; k < 4; k++) {
-    if (doors[k] < .5) continue;
-    vec2 s = SIDE[k];
-    if (dot(q, s) > 0.) g = max(g, GAP - abs(dot(q, vec2(-s.y, s.x))));
-  }
-  return g;
-}
 
 float beams(vec2 at, out float haze) {
   float sum = 0.;
@@ -97,6 +100,8 @@ void main() {
   for (int k = 0; k < 4; k++) if (dot(p, SIDE[k]) > .7 * r) tube = beam[k];
   float lined = smoothstep(GAP + .01, GAP - .01, min(abs(p.x), abs(p.y)));
   vec3 beyond = mix(vec3(.02, .022, .03), WARM * 1.15 * tube + vec3(.022), lined);
+  beyond += WARM * .42 * max(bulb, bright) * (1. - tube) * smoothstep(R_BACK - .02, R_IN, r);
+  beyond = mix(beyond, vec3(.50, .66, .84) * ambient() * 1.15, cold * .9);
   side = mix(side, beyond, hole);
   col = mix(col, side, band);
 
@@ -125,9 +130,9 @@ void main() {
 }`;
 
 // what sits between you and the room: haze in the light, frost, reflections
-export const GLASS = SIZES + `
+export const GLASS = SIZES + DOORS + `
 uniform sampler2D frost;
-uniform float cold, seed, bright, bulb;
+uniform float cold, seed, bright, bulb, turn;
 uniform vec2 shift;
 void main() {
   float r = length(p);
@@ -136,6 +141,8 @@ void main() {
   vec4 f = texture(frost, u * .5 + .5);
   float grown = smoothstep(f.r - .12, f.r + .03, cold * 1.12);
   float ice = grown * (.35 + .65 * f.g) * smoothstep(0., .1, cold);
+  // air moves through the doorways, so no ice there
+  ice *= 1. - .85 * smoothstep(-.02, .015, door(rot(-turn) * p)) * smoothstep(R_BACK - .05, R_BACK + .02, r);
   ice = max(ice, .3 * smoothstep(R_OUT - .075, R_OUT + .01, r + .03 * noise(p * 30.)));
   float grey = dot(ambient(), vec3(.3, .5, .2));
   vec3 light = mix(ambient(), vec3(grey), .45) * 1.35 + WARM * (bright * .3 + bulb * .4);
@@ -149,9 +156,11 @@ void main() {
   o = vec4(col, a) * cover(r - R_OUT);
 }`;
 
-// brass ring you turn. the handles come off as the week goes on
-export const BEZEL = SIZES + `
-uniform float turn, bright, handles, glow, squash;
+// brass ring you turn, cut away where a side is open. the handles come off as the week goes on,
+// and the ones without handles go dull while you play
+export const BEZEL = SIZES + DOORS + `
+uniform float turn, bright, handles, glow, squash, dull, cold, whole;
+uniform vec2 through;  // the side the animal is squeezing out of, if it is
 vec3 brass(vec3 n, float warm, vec2 v) {
   float up = .5 - .5 * n.y;
   vec3 sky = mix(vec3(.05, .055, .07), ambient() * 1.45, smoothstep(.25, .95, up));
@@ -175,8 +184,8 @@ void main() {
   vec2 ah = abs(h);
   vec2 k = ah.x > ah.y ? h * sign(h.x) : vec2(h.y, -h.x) * sign(h.y);
   float handleOn = handles;
-  float stem = max(abs(k.y) - .0125, abs(k.x - .463) - .032);
-  float ball = length(k - vec2(.502, 0.)) - .0235;
+  float stem = max(abs(k.y) - .0145, abs(k.x - .463) - .032);
+  float ball = length(k - vec2(.502, 0.)) - .028;
   float peg = min(stem, ball);
 
   float shadow = smoothstep(.035, -.01, min(abs(length(p - vec2(.006, .014)) - mid) - half_, mix(1., length(k - vec2(.502, 0.)) - .025, handleOn)));
@@ -191,11 +200,29 @@ void main() {
   float s = length(k - vec2(mid, 0.));
   c = mix(c, brass(vec3((k - vec2(mid, 0.)) / .013, .4), bright * .2, q) * .8, cover(s - .011) * (1. - handleOn));
   c *= 1. - .6 * (1. - handleOn) * cover(abs(s - .012) - .0022);
+  c = mix(c, vec3(dot(c, vec3(.3, .5, .2))) * vec3(.50, .54, .60), dull);
   c += WARM * glow * (.35 + .65 * inward);
   res = mix(res, vec4(c, 1.), cover(ringD));
 
+  float g = door(q);
+  float gap = smoothstep(-px, px, g - .002) * cover(ringD) * (1. - whole);
+  float v = 1. - clamp(g / GAP, 0., 1.);  // 0 in the middle of the gap, 1 at its sides
+  vec3 air = mix(ambient() * .10 + vec3(.012, .016, .024), WARM * (1.15 - .55 * v * v), bright * (1. - .5 * cold));
+  air = mix(air, vec3(.50, .66, .84) * ambient() * (1.3 - .35 * v * v), cold * .9);
+  air *= 1. - .22 * smoothstep(-.6, 1., t);
+  air += (ambient() * .5 + WARM * bright * .25) * smoothstep(.09, .0, abs(t + .62)) * .55;
+  float clear = step(.7 * r, dot(p, through));
+  res = mix(res, vec4(air, 1.), gap * (1. - clear));
+  res.a *= 1. - gap * clear;
+  // a bright lip on each side of the gap
+  float edge = (g + .003) / .010;
+  vec3 lip = vec3(.86, .64, .33) * (ambient() * 1.45 + .05) + vec3(1., .66, .30) * bright * .34 + WARM * glow * .5;
+  lip *= (.62 + .38 * sqrt(max(1. - edge * edge, 0.))) * mix(1., .55, smoothstep(.4, 1.3, abs(t)));
+  lip = mix(lip, vec3(dot(lip, vec3(.3, .5, .2))) * vec3(.62, .66, .72), dull);
+  res = mix(res, vec4(lip, 1.), cover(abs(g + .003) - .010) * cover(abs(r - mid) - half_ - .009) * (1. - whole));
+
   if (handleOn > .01) {
-    vec2 across = ball < stem ? (k - vec2(.502, 0.)) / .0235 : vec2(0., k.y / .0125);
+    vec2 across = ball < stem ? (k - vec2(.502, 0.)) / .028 : vec2(0., k.y / .0145);
     vec2 world = rot(turn) * (rot(-.7853982) * (ah.x > ah.y ? across * sign(h.x) : vec2(-across.y, across.x) * sign(h.y)));
     vec3 m = vec3(world * .97, 0.); m.z = sqrt(max(1. - dot(m.xy, m.xy), 0.));
     vec3 pc = ball < stem ? brass(m, bright * .12, q * 2.) * 1.12 : brass(m, bright * .2, q) * .9;
@@ -222,7 +249,8 @@ void main() {
   inner = mix(inner, inner * .8 + vec3(.35, .45, .55) * amb, chill * .8);
   vec3 c = inner + amb * (.10 + .75 * smoothstep(.62, 1., abs(v)) * .6);
   c += (amb * .85 + WARM * light * .5) * smoothstep(.13, .0, abs(up - .52)) * .55;
-  float collar = smoothstep(L - .034, L - .030, abs(q.x));
+  float M = L - R_BEZEL + R_OUT + .03; // where the ring starts to cover it
+  float collar = smoothstep(M - .034, M - .030, abs(q.x));
   float cv = clamp(q.y / (W + .014), -1., 1.);
   float cup = tall ? -cv * .4 + .3 : -cv;
   vec3 br = vec3(.86, .61, .29) * (amb * (.35 + .9 * smoothstep(-.2, .9, cup)) + WARM * light * .25) + vec3(.9, .85, .7) * amb * smoothstep(.12, .0, abs(cup - .55)) * .8;
@@ -238,6 +266,8 @@ export const CHAIN = SIZES + `
 uniform float along;   // half the distance between the two
 uniform float slide;   // how far the chain has moved
 uniform float tall;
+uniform float way;     // which end gets pulled, 1 or -1
+uniform float show;
 uniform vec3 warm;
 void main() {
   vec2 q = tall > .5 ? vec2(p.y, -p.x) : p;
@@ -259,7 +289,12 @@ void main() {
   c1 = mix(c1, vec3(.16, .13, .11) * (amb + warm), cover(pin));
   float sh = smoothstep(.02, -.005, link);
   vec4 res = vec4(0., 0., 0., sh * .4);
-  o = mix(res, vec4(c1, 1.), cover(link));
+  res = mix(res, vec4(c1, 1.), cover(link));
+  // an arrow on both runs, pointing at the window that gets pulled
+  vec2 t = vec2(q.x * way, abs(q.y) - R);
+  float arrow = max(-t.x - .052, dot(vec2(t.x - .058, abs(t.y)), vec2(.5, .866)));
+  res = mix(res, vec4(vec3(.05, .035, .02), 1.), cover(arrow - .011) * show);
+  o = mix(res, vec4(vec3(.98, .74, .36) * (amb * 1.5 + .12 + warm), 1.), cover(arrow) * show);
 }`;
 
 // plain picture, shaded by the light it stands in

@@ -86,6 +86,7 @@ export function createCritter(room, sound) {
       c.va += (-15 * Math.sin(c.a) + clamp(drag * 3.2, -9, 9)) * dt;
       c.va *= Math.exp(-0.9 * dt);
       c.a += c.va * dt;
+      if (Math.abs(c.a) > Math.PI) c.a -= Math.sign(c.a) * Math.PI * 2; // went over the top
       m.roll -= c.va * dt * (FLOOR / BODY) * 0.62;
       m.stride = near(m.stride, 0, 10, dt);
       m.air = near(m.air, 1, 14, dt);
