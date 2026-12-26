@@ -59,7 +59,7 @@ function fit() {
   if (v) Object.assign(g.cam, v);
 }
 
-// before you start you only see its eyes
+// the title: its window, with the words beside it or below
 let view = () => {
   const { w, h, tall } = g.scene.view;
   const [x, y] = centreOf(LAMP);
@@ -120,9 +120,38 @@ function begin(from) {
   })());
 }
 
+// sunday evening, the way the week leaves it
+function lastEvening() {
+  dress(g, 6);
+  g.setNight(5);
+  g.drums.set(NIGHTS[5].turns);
+  g.drums.handles.fill(0);
+  g.chains = [];
+  g.setPrice('$1', '$2');
+  g.setMarks(13);
+  g.lampOn = g.lampTo = 1;
+}
+
+// straight to the last window
+function skip() {
+  g.sound.start();
+  ui.intro.classList.add('gone');
+  setTimeout(() => { ui.intro.hidden = true; }, 600);
+  view = null;
+  canvas.focus({ preventScroll: true });
+  g.run((function* () {
+    g.dimTo = 1;
+    yield* g.wait(0.8);
+    lastEvening();
+    Object.assign(g.cam, atTheSlot(g));
+    g.dimTo = 0;
+    yield* ending(g, door, true);
+  })());
+}
+
 function intro() {
   const d = door.now;
-  g.lampOn = g.lampTo = 0;
+  g.lampOn = g.lampTo = 0.55;
   g.dimTo = 0;
   g.setNight(0);
   g.drums.set(NIGHTS[0].turns);
@@ -135,7 +164,7 @@ function intro() {
   document.getElementById('play').onclick = () => begin(0);
   dress(g, night);
   again.textContent = night > 0 ? `carry on from ${night < 6 ? NIGHTS[night].day : 'sunday'}` : 'skip to the last window';
-  again.onclick = () => { dress(g, night || 6); begin(night || 6); };
+  again.onclick = () => (night > 0 ? begin(night) : skip());
   const mine = store.get('mine');
   if (mine && unpacked(mine)?.how === 'home') again.after(ui.el('a', { href: `${HERE}home.html#${mine}`, target: framed ? '_blank' : '', textContent: `visit ${unpacked(mine).name}` }));
   fit();
@@ -151,13 +180,7 @@ if (asked.has('thanks')) {
   history.replaceState(null, '', location.pathname);
   view = null;
   fit();
-  dress(g, 6);
-  g.setNight(5);
-  g.drums.set(NIGHTS[5].turns);
-  g.drums.handles.fill(0);
-  g.chains = [];
-  g.setPrice('$1', '$2');
-  g.setMarks(13);
+  lastEvening();
   g.dimTo = 0;
   ui.intro.hidden = true;
   const open = (plan) => {
@@ -178,17 +201,25 @@ if (asked.has('thanks')) {
 
 setInterval(() => { if (!document.hidden && !door.now.open) askDoor(); }, 45000);
 
-let last = performance.now(), slow = 0, frames = 0;
+let last = performance.now(), pace = 16, frames = 0, before = 0, settled = false;
+// draws fewer pixels if this device can't keep up. phones that save battery run at 30 a second
+// whatever you do, so if it didn't help it goes back
+function keepUp(ms) {
+  if (settled || ms > 200) return;
+  frames++;
+  pace += (ms - pace) * 0.04;
+  if (frames < 90 || pace < 27) return;
+  frames = 0;
+  if (before && pace > before * 0.88) { g.quality /= 0.78; settled = true; } else { before = pace; g.quality *= 0.78; settled = g.quality < 0.5; }
+  fit();
+}
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000);
-  // draw fewer pixels if this device can't keep up
-  frames++;
-  if (frames > 40) slow = slow * 0.97 + (now - last > 27 ? 0.03 : 0);
-  if (slow > 0.6 && g.quality > 0.5) { g.quality *= 0.78; slow = 0; frames = 0; fit(); }
+  keepUp(now - last);
   last = now;
   g.update(Math.max(dt, 0.001));
   g.draw();
 }
 requestAnimationFrame(frame);
-document.addEventListener('visibilitychange', () => { g.sound.pause(document.hidden); last = performance.now(); slow = 0; });
+document.addEventListener('visibilitychange', () => { g.sound.pause(document.hidden); last = performance.now(); });

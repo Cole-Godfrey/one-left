@@ -31,7 +31,7 @@ export const WORDS = {
   ],
   sunday: [
     'sunday. the shop closes tonight.',
-    'nothing turns any more.',
+    'it got so cold that nothing turns any more.',
     'it put on everything it had, in case somebody came.',
   ],
 };

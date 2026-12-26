@@ -12,18 +12,18 @@ import { LAMP } from './wall.js';
 const [WX, WY] = centreOf(LAMP);
 const LEDGE = 2.118;
 
-export function* ending(g, door) {
-  if (!door.now.open) yield* shut(g, door);
+export function* ending(g, door, skipped) {
+  if (!door.now.open) yield* shut(g, door, skipped);
   yield* opens(g, door.now);
 }
 
 // it sits there and keeps you company. leaves when the door has been opened
-function* shut(g, door) {
+function* shut(g, door, skipped) {
   const c = g.critter;
   g.canHurry = false;
   g.sound.play(TUNE.flat(), { beat: 0.62, level: 0.1 });
   g.ui.say('');
-  askForADollar(g, door.now);
+  askForADollar(g, door.now, skipped);
   let tapped = g.tapped, blink = 0;
   for (;;) {
     const dt = yield;
@@ -52,17 +52,24 @@ function* shut(g, door) {
   yield* g.wait(0.6);
 }
 
-function askForADollar(g, door) {
+function askForADollar(g, door, skipped) {
   const { ui } = g;
   const { el } = ui;
   const waiting = door.since ? ` it has been waiting for ${howLong(door.since)}.` : '';
 
+  const fromMonday = () => el('button', { className: 'plain', textContent: 'play from monday', onclick: () => location.assign(location.pathname) });
+  const pitch = skipped ? [
+    'everyone else has been sold. nobody knows what this one is, and the shop closes tonight.',
+    `the window takes a dollar, ${door.price} with card fees, and it opens once. whoever opens it names the animal and picks the ending that everyone will see.`,
+  ] : [
+    `it takes a dollar. with card fees that’s ${door.price}.`,
+    'this window opens once. whoever opens it names the animal, and decides if it goes home with them or goes free. everyone who plays after that will see what happened.',
+  ];
   const first = () => ui.panel(
-    el('p', { textContent: `it takes a dollar. with card fees that’s ${door.price}.` }),
-    el('p', { textContent: 'this window opens once. whoever opens it names the animal, and decides if it goes home with them or goes free. everyone who plays after that will see what happened.' }),
+    ...pitch.map((textContent) => el('p', { textContent })),
     el('div', { className: 'row' },
       door.pay ? el('button', { className: 'plate', onclick: choose }, 'open the window ', el('b', { textContent: door.price })) : el('span', { className: 'small', textContent: 'the slot isn’t taking coins yet. come back soon.' }),
-      el('button', { className: 'plain', textContent: 'not me', onclick: notMe })),
+      skipped ? fromMonday() : el('button', { className: 'plain', textContent: 'not me', onclick: notMe })),
     el('p', { className: 'small', textContent: `nobody has opened it yet.${waiting}` }),
   );
 
@@ -80,14 +87,14 @@ function askForADollar(g, door) {
     ui.panel(
       el('p', { textContent: 'that’s all right. it’s warm in there, and you can stay as long as you like. it likes it when you tap on the glass.' }),
       el('p', { textContent: 'maybe you know somebody who would.' }),
-      el('div', { className: 'row' }, share, el('button', { className: 'plain', textContent: 'play from monday', onclick: () => location.assign(location.pathname) }), el('button', { className: 'plain', textContent: 'back', onclick: first })),
+      el('div', { className: 'row' }, share, fromMonday(), el('button', { className: 'plain', textContent: 'back', onclick: first })),
     );
   }
 
   function choose() {
     ui.panel(planForm(ui, {
       go: ['put in ', el('b', { textContent: door.price })],
-      small: 'you pay on stripe’s page and come straight back. the money goes to cole godfrey, and your statement will say “universal”.',
+      small: 'you pay on stripe’s page and come straight back. if somebody else gets there first, you don’t pay. the money goes to cole godfrey, who put this online.',
       back: first,
       done(plan) {
         if (!HERE && !framed) {
@@ -111,7 +118,7 @@ export function planForm(ui, { go, small, back, done }) {
   const name = el('input', { maxLength: 20, placeholder: 'misc.', autocomplete: 'off', spellcheck: false });
   const by = el('input', { maxLength: 24, placeholder: 'if you like', autocomplete: 'off', spellcheck: false });
   const form = el('form', {},
-    el('fieldset', {}, el('legend', { textContent: 'what happens to it?' }), pick('home', 'it comes home with me', 'you get a page where it lives, to keep', true), pick('free', 'it goes free', 'it walks off into the snow to find the others')),
+    el('fieldset', {}, el('legend', { textContent: 'what happens to it?' }), pick('home', 'it comes home with me', 'it gets its own page with a music box, yours to keep', true), pick('free', 'it goes free', 'it walks off into the snow to find the others')),
     el('label', { className: 'field' }, 'its name', name),
     el('label', { className: 'field' }, 'your name, for the tag', by),
     el('div', { className: 'row' }, el('button', { className: 'plate' }, ...go), back ? el('button', { className: 'plain', type: 'button', textContent: 'back', onclick: back }) : ''),
@@ -301,7 +308,7 @@ export function* opens(g, door) {
   g.gone = true;
   g.ui.say('');
   // the label gets its name, and then it is crossed out like the others
-  yield* g.move(() => g.close(LAMP, 0.86), 1.6);
+  yield* g.move(() => { const to = g.close(LAMP, 0.86); return view.tall ? { ...to, x: to.x - 0.07, zoom: Math.min(to.zoom, view.w / 1.26) } : to; }, 1.6); // with the tag beside it
   const write = (sold, old) => { g.scene.label(LAMP, old ? plate('misc.', sold) : plate(name, sold, true)); s.rustle(); };
   if (name) { write(false); yield* g.wait(1.3); }
   write(true, !name);

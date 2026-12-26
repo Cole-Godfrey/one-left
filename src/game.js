@@ -15,6 +15,9 @@ const ZERO = [0, 0, 0, 0, 0, 0, 0, 0, 0];
 const near = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const ease = (t) => t * t * (3 - 2 * t);
 
+// how light the nights are, 1 is daytime
+export const MOON = 0.3;
+
 // `home` is the version for whoever took it home: one window and no automat
 export function createGame(canvas, ui, { home = false } = {}) {
   const scene = createScene(canvas, { home });
@@ -32,7 +35,7 @@ export function createGame(canvas, ui, { home = false } = {}) {
     playing: false,        // the drums react to the player
     pointer: null,
     cam: { x: 0, y: 0, zoom: 200 },
-    day: 0, dayTo: 0,
+    day: home ? 0 : MOON, dayTo: home ? 0 : MOON,
     dim: 1, dimTo: 0,
     dull: 0,               // 1 while you play: stuck windows lose their shine
     lampOn: 1, lampTo: 1,

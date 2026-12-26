@@ -40,7 +40,7 @@ nav button:focus-visible { outline-offset: -5px; border-radius: 50%; }
 }
 #caption::before { content: ''; position: absolute; inset: -34px -8% -40px; z-index: -1; background: radial-gradient(closest-side, rgba(4, 9, 11, .72), rgba(4, 9, 11, 0)); }
 #caption.on { opacity: 1; }
-#caption small { display: block; font-size: 18px; color: var(--dim); }
+#caption small { display: block; font-size: 20px; margin-top: 3px; color: #f0dca6; }
 
 nav { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; gap: 2px; }
 nav button { width: 44px; height: 44px; display: grid; place-items: center; color: #b3ab95; font-size: 22px; background: radial-gradient(closest-side, rgba(5, 14, 17, .82) 62%, rgba(5, 14, 17, 0)); }

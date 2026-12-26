@@ -494,7 +494,9 @@ export const priceTag = (price, old) => tag((g) => {
 export const openedTag = (by, on) => tag((g) => {
   const fit = (words, y, most, colour) => {
     g.font = `1px ${HAND}`;
-    text(g, words, 0, y, Math.min(most, 0.235 / g.measureText(words).width), colour, HAND);
+    const size = () => 0.235 / g.measureText(words).width;
+    while (size() < 0.06 && words.endsWith('__')) words = words.slice(0, -1); // the first one put a long line after their name
+    text(g, words, 0, y, Math.min(most, size()), colour, HAND);
   };
   fit(by ? 'opened by' : 'opened', by ? 0.088 : 0.12, by ? 0.062 : 0.09, '#6b4a34');
   if (by) fit(by, 0.158, 0.105, '#201712');

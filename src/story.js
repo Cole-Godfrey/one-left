@@ -7,6 +7,7 @@ import { people } from './people.js';
 import * as clothes from './clothes.js';
 import { R_IN } from './shaders.js';
 import { BODY } from './critter.js';
+import { MOON } from './game.js';
 
 const FLOOR = R_IN - 0.004;
 
@@ -160,7 +161,7 @@ function* day(g, n) {
   g.sound.sigh();
   // another handle comes off
   if (n) yield* unscrew(g, g.drums.handles.map((h, i) => (h && !NIGHTS[n].handles.includes(i) ? i : -1)).filter((i) => i >= 0));
-  g.dayTo = 0;
+  g.dayTo = MOON;
   g.ui.say('');
   g.sound.wind(NIGHTS[n].cold === undefined ? 0.035 : 0.06, 330);
   yield* g.wait(0.5);
@@ -485,25 +486,25 @@ function* sunday(g) {
   c.place(LAMP);
   g.dayTo = 1;
   g.sound.wind(0.03, 400);
-  yield* g.wait(0.8);
+  yield* g.wait(0.6);
   g.ui.say(WORDS.sunday[0]);
   g.setPrice('$1', '$2');
-  yield* g.wait(1);
+  yield* g.wait(0.7);
   // it looks up and down the street. nobody
-  for (const x of [-3, 4, -3]) { c.look = [x, 0.6]; yield* g.wait(1.05); }
+  for (const x of [-3, 4, -3]) { c.look = [x, 0.6]; yield* g.wait(0.85); }
   c.look = null;
   const chains = g.chains;
   yield* g.together(unscrew(g, [2, 1, 5, 8]), g.tween(1.2, (k) => { chains.forEach((l) => { l[2] = 1 - k; }); }));
   g.chains = [];
-  g.dayTo = 0;
-  yield* g.wait(1.2);
+  g.dayTo = MOON;
+  yield* g.wait(0.6);
   g.ui.say(WORDS.sunday[1]);
   yield* g.wait(2.6);
   g.ui.say('');
-  yield* g.move(() => atTheSlot(g), 3.2);
+  yield* g.move(() => atTheSlot(g), 2.4);
   g.ui.say(WORDS.sunday[2]);
   c.look = null;
-  yield* g.wait(2.8);
+  yield* g.wait(2.4);
   for (let i = 0; i < 2; i++) {
     c.tilt = -0.08;
     g.sound.tap();
@@ -521,7 +522,7 @@ export function atTheSlot(g) {
   if (view.tall) {
     // window and plate go above whatever is open in the panel
     const free = g.ui.slot.hidden ? view.h * 0.56 : Math.max(view.h * 0.3, (g.ui.slot.firstElementChild || g.ui.slot).getBoundingClientRect().top - 6);
-    const zoom = Math.min(view.w / 1.32, (free - 10) / 1.22);
+    const zoom = Math.min(view.w / 1.32, (free - 10) / 1.37);
     return { x: x - 0.02, y: y - 0.5 + (view.h / 2 - 10) / zoom, zoom };
   }
   return { x: x + 0.62, y: y + 0.13, zoom: Math.min(view.h / 1.36, view.w / 2.6) };
