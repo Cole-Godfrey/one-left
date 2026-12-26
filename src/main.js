@@ -133,12 +133,9 @@ function intro() {
   const night = Math.min(6, +(store.get('night') || 0));
   const again = document.getElementById('again');
   document.getElementById('play').onclick = () => begin(0);
-  if (night > 0) {
-    dress(g, night);
-    again.hidden = false;
-    again.textContent = `carry on from ${night < 6 ? NIGHTS[night].day : 'sunday'}`;
-    again.onclick = () => begin(night);
-  } else dress(g, 0);
+  dress(g, night);
+  again.textContent = night > 0 ? `carry on from ${night < 6 ? NIGHTS[night].day : 'sunday'}` : 'skip to the last window';
+  again.onclick = () => { dress(g, night || 6); begin(night || 6); };
   const mine = store.get('mine');
   if (mine && unpacked(mine)?.how === 'home') again.after(ui.el('a', { href: `${HERE}home.html#${mine}`, target: framed ? '_blank' : '', textContent: `visit ${unpacked(mine).name}` }));
   fit();

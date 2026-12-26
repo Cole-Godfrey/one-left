@@ -80,7 +80,7 @@ function askForADollar(g, door) {
     ui.panel(
       el('p', { textContent: 'that’s all right. it’s warm in there, and you can stay as long as you like. it likes it when you tap on the glass.' }),
       el('p', { textContent: 'maybe you know somebody who would.' }),
-      el('div', { className: 'row' }, share, el('button', { className: 'plain', textContent: 'back', onclick: first })),
+      el('div', { className: 'row' }, share, el('button', { className: 'plain', textContent: 'play from monday', onclick: () => location.assign(location.pathname) }), el('button', { className: 'plain', textContent: 'back', onclick: first })),
     );
   }
 

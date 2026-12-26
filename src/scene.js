@@ -43,7 +43,7 @@ export function createScene(canvas, { home = false } = {}) {
     const vw = Math.max(w / view.base + 0.3, view.tall ? 4.8 : 0);
     const vh = h / view.base + 0.3;
     const more = view.tall ? 0 : 1; // the last view looks a bit further to the right
-    view.area = { x: -vw / 2, y: view.home.y - vh / 2, w: vw + more, h: vh + (view.tall ? 0.3 : 0) };
+    view.area = { x: -vw / 2, y: view.home.y - vh / 2, w: vw + more, h: vh + (view.tall ? 2.2 : 0) }; // the title looks further down on small phones
     if (home) {
       const zoom = view.tall ? Math.min(w / 1.12, h / 2.1) : Math.min(h / 1.66, w / 2.3);
       const [x, y] = centreOf(8);
