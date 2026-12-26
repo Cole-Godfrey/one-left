@@ -12,7 +12,7 @@ on sunday the shop closes. the last window costs a dollar and opens once, for ev
 
 ## how it's made
 
-plain javascript and webgl 2, with no libraries and no build step. every picture is drawn in code and every sound is made in code, so the game loads no image or audio files. the tune is auld lang syne.
+made with claude code. it's plain javascript and webgl 2, with no libraries and no build step. every picture is drawn in code and every sound is made in code, so the game loads no image or audio files. the tune is auld lang syne.
 
 to run it, serve the folder with anything, for example `python3 -m http.server`.
 
