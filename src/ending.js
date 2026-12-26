@@ -90,7 +90,7 @@ function askForADollar(g, door) {
       el('label', { className: 'field' }, 'its name', name),
       el('label', { className: 'field' }, 'your name, for the tag', by),
       el('div', { className: 'row' }, el('button', { className: 'plate' }, 'put in ', el('b', { textContent: door.price })), el('button', { className: 'plain', type: 'button', textContent: 'back', onclick: first })),
-      el('p', { className: 'small', textContent: 'you pay on stripe’s page and come straight back here.' }),
+      el('p', { className: 'small', textContent: 'you pay on stripe’s page and come straight back here. it shows up as universal on your statement.' }),
     );
     form.style.cssText = 'display:grid;gap:16px';
     form.onsubmit = (e) => {

@@ -2,6 +2,6 @@
   "open": false,
   "price": "$1.40",
   "fee": "40 cents",
-  "pay": null,
+  "pay": "https://buy.stripe.com/8x2eVe4P53ZR8lE84q1RC06",
   "since": "2026-12-26T02:23:19Z"
 }
