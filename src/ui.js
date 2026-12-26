@@ -58,7 +58,7 @@ export function fillAbout(ui, door) {
     el('p', { textContent: 'click or tap a window for a quarter turn. drag its ring to turn it the other way.' }),
     el('p', { textContent: 'a window without handles is stuck. a chain turns the next window too, but only the way its arrows point. later on one window is broken, and if its cold air reaches the lamp, the lamp goes out.' }),
     ...q('what is this?', 'a short puzzle game about the last animal in a coin-operated pet shop. it’s free and takes about six minutes.'),
-    ...(door.open ? [] : [
+    ...(door.open ? q('what did the dollar do?', `it opened the last window, and that could only happen once. on ${niceDate(door.on)} somebody paid ${door.price} for it, a dollar plus card fees. they named the animal and picked the ending everyone sees now.`) : [
       ...q('what does the dollar do?', 'it opens the last window. that can only happen once. whoever does it names the animal and decides if it goes home with them or goes free. after that, everyone who plays sees that ending.'),
       ...q('what do i get?', 'you choose the ending, and your name goes on the tag if you want. rude names won’t be shown. if it goes home with you, you get a page where it lives. you can save it as a file, and it works offline.'),
       ...q(`why ${door.price}?`, `card fees take about ${door.fee}, which leaves a dollar.`),
