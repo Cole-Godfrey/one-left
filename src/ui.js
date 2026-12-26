@@ -56,7 +56,7 @@ export function fillAbout(ui, door) {
     ...q('what is this?', 'a short game about the last animal in a coin-operated pet shop. it’s free and takes about six minutes.'),
     ...(door.open ? [] : [
       ...q('what does the dollar do?', 'it opens the last window. that can only happen once. whoever does it names the animal and decides if it goes home with them or goes free. after that, everyone who plays sees that ending.'),
-      ...q('what do i get?', 'you choose the ending, and your name goes on the tag if you want. if it goes home with you, you get a page where it lives. you can save it as a file, and it works offline.'),
+      ...q('what do i get?', 'you choose the ending, and your name goes on the tag if you want. rude names won’t be shown. if it goes home with you, you get a page where it lives. you can save it as a file, and it works offline.'),
       ...q(`why ${door.price}?`, `card fees take about ${door.fee}, which leaves a dollar.`),
       ...q('what if two people pay at once?', 'the payment page closes after one sale. if a second payment still gets through, it’s refunded in full.'),
     ]),
