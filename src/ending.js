@@ -5,6 +5,7 @@ import { canvas, dice, plate } from './paint.js';
 import { centreOf } from './scene.js';
 import { howLong, niceDate, shortDate } from './ui.js';
 import { packed, clean } from './plan.js';
+import { SITE, framed } from './site.js';
 import { atTheSlot } from './story.js';
 import { LAMP } from './wall.js';
 
@@ -68,7 +69,7 @@ function askForADollar(g, door) {
   function notMe() {
     const share = el('button', { className: 'plate', textContent: navigator.share ? 'tell somebody' : 'copy the link' });
     share.onclick = async () => {
-      const url = location.origin + location.pathname;
+      const url = SITE;
       try {
         if (navigator.share) await navigator.share({ title: 'one left', text: 'the last window costs $1 and only opens once, for everyone. it’s still shut.', url });
         else { await navigator.clipboard.writeText(url); share.textContent = 'copied'; }
@@ -82,28 +83,41 @@ function askForADollar(g, door) {
   }
 
   function choose() {
-    const pick = (value, text, checked) => el('label', { className: 'pick' }, el('input', { type: 'radio', name: 'how', value, checked }), text);
-    const name = el('input', { maxLength: 20, placeholder: 'misc.', autocomplete: 'off', spellcheck: false });
-    const by = el('input', { maxLength: 24, placeholder: 'if you like', autocomplete: 'off', spellcheck: false });
-    const form = el('form', {},
-      el('fieldset', {}, el('legend', { textContent: 'what happens to it?' }), pick('home', 'it comes home with me', true), pick('free', 'it goes free')),
-      el('label', { className: 'field' }, 'its name', name),
-      el('label', { className: 'field' }, 'your name, for the tag', by),
-      el('div', { className: 'row' }, el('button', { className: 'plate' }, 'put in ', el('b', { textContent: door.price })), el('button', { className: 'plain', type: 'button', textContent: 'back', onclick: first })),
-      el('p', { className: 'small', textContent: 'you pay on stripe’s page and come straight back here. it shows up as universal on your statement.' }),
-    );
-    form.style.cssText = 'display:grid;gap:16px';
-    form.onsubmit = (e) => {
-      e.preventDefault();
-      const plan = { how: form.elements.how.value, name: clean(name.value, 20) || 'misc.', by: clean(by.value, 24) };
-      try { localStorage.setItem('one-left-plan', JSON.stringify(plan)); } catch { /* the reference below still has it */ }
-      const link = new URL(door.pay);
-      link.searchParams.set('client_reference_id', packed(plan));
-      location.href = link;
-    };
-    ui.panel(form);
+    ui.panel(planForm(ui, {
+      go: ['put in ', el('b', { textContent: door.price })],
+      small: 'you pay on stripe’s page and come straight back here. it shows up as “universal” on your statement.',
+      back: first,
+      done(plan) {
+        try { localStorage.setItem('one-left-plan', JSON.stringify(plan)); } catch { /* the reference below still has it */ }
+        const link = new URL(door.pay);
+        link.searchParams.set('client_reference_id', packed(plan));
+        if (!framed) { location.href = link; return; }
+        open(link, '_blank');
+        ui.panel(el('p', { textContent: 'stripe’s page is open in another tab. it brings you to the game when you’ve paid.' }), el('div', { className: 'row' }, el('button', { className: 'plain', textContent: 'back', onclick: first })));
+      },
+    }));
   }
   first();
+}
+
+// what happens to it, and the two names
+export function planForm(ui, { go, small, back, done }) {
+  const { el } = ui;
+  const pick = (value, text, checked) => el('label', { className: 'pick' }, el('input', { type: 'radio', name: 'how', value, checked }), text);
+  const name = el('input', { maxLength: 20, placeholder: 'misc.', autocomplete: 'off', spellcheck: false });
+  const by = el('input', { maxLength: 24, placeholder: 'if you like', autocomplete: 'off', spellcheck: false });
+  const form = el('form', {},
+    el('fieldset', {}, el('legend', { textContent: 'what happens to it?' }), pick('home', 'it comes home with me', true), pick('free', 'it goes free')),
+    el('label', { className: 'field' }, 'its name', name),
+    el('label', { className: 'field' }, 'your name, for the tag', by),
+    el('div', { className: 'row' }, el('button', { className: 'plate' }, ...go), back ? el('button', { className: 'plain', type: 'button', textContent: 'back', onclick: back }) : ''),
+    small ? el('p', { className: 'small', textContent: small }) : '',
+  );
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    done({ how: form.elements.how.value, name: clean(name.value, 20) || 'misc.', by: clean(by.value, 24) });
+  };
+  return form;
 }
 
 // two cupped mittens. the back half is drawn behind the animal, the front half over its feet

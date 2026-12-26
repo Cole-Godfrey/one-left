@@ -3,7 +3,8 @@ import { listen } from './input.js';
 import { createUi, fillAbout, niceDate } from './ui.js';
 import { packed, unpacked } from './plan.js';
 import { story, wake, dress, atTheSlot } from './story.js';
-import { ending, opens } from './ending.js';
+import { ending, opens, planForm } from './ending.js';
+import { HERE, framed } from './site.js';
 import { NIGHTS } from './nights.js';
 import { LAMP } from './wall.js';
 import { centreOf } from './scene.js';
@@ -19,7 +20,7 @@ const store = {
 const door = { now: { open: false, price: '$1.40', fee: '40 cents', pay: null, since: null } };
 async function askDoor() {
   try {
-    const r = await fetch(`door.json?${Math.floor(Date.now() / 20000)}`, { cache: 'no-store' });
+    const r = await fetch(`${HERE}door.json?${Math.floor(Date.now() / 20000)}`, { cache: 'no-store' });
     if (r.ok) door.now = { ...await r.json(), mine: door.now.mine };
   } catch { /* offline, keep what we have */ }
 }
@@ -87,7 +88,7 @@ g.finished = (d) => {
     el('p', { textContent: 'you opened it for everyone. give it a few hours and they’ll all see what you chose.' }),
     kept ? el('p', { textContent: `${name} has a page of its own now. keep the link, or save it as a file. it works offline.` }) : '',
     el('div', { className: 'row' },
-      kept ? el('a', { className: 'plate', href: `home.html#${packed(d)}`, textContent: `visit ${name}` }) : '',
+      kept ? el('a', { className: 'plate', href: `${HERE}home.html#${packed(d)}`, target: framed ? '_blank' : '', textContent: `visit ${name}` }) : '',
       again()),
   );
 };
@@ -127,7 +128,7 @@ function intro() {
     again.onclick = () => begin(night);
   } else dress(g, 0);
   const mine = store.get('mine');
-  if (mine && unpacked(mine)?.how === 'home') again.after(ui.el('a', { href: `home.html#${mine}`, textContent: `visit ${unpacked(mine).name}` }));
+  if (mine && unpacked(mine)?.how === 'home') again.after(ui.el('a', { href: `${HERE}home.html#${mine}`, target: framed ? '_blank' : '', textContent: `visit ${unpacked(mine).name}` }));
   fit();
   g.run((function* () {
     const c = g.critter;
@@ -138,10 +139,6 @@ function intro() {
 
 // back from the payment page
 if (new URLSearchParams(location.search).has('thanks')) {
-  let plan = { how: 'home', name: 'misc.', by: '' };
-  try { plan = { ...plan, ...JSON.parse(store.get('plan')) }; } catch { /* use the plain ending */ }
-  plan.on = new Date().toISOString().slice(0, 10);
-  store.set('mine', packed(plan));
   history.replaceState(null, '', location.pathname);
   view = null;
   fit();
@@ -154,11 +151,19 @@ if (new URLSearchParams(location.search).has('thanks')) {
   g.setMarks(13);
   g.dimTo = 0;
   ui.intro.hidden = true;
-  ui.panel(ui.el('p', { textContent: 'thank you. it’s waiting for you.' }), ui.el('div', { className: 'row' }, ui.el('button', { className: 'plate', textContent: 'open the window', onclick: () => {
+  const open = (plan) => {
+    const all = { ...plan, on: new Date().toISOString().slice(0, 10) };
+    store.set('mine', packed(all));
     g.sound.start();
     ui.closePanel();
-    g.run(opens(g, { ...plan, open: true, mine: true }));
-  } })));
+    g.run(opens(g, { ...all, open: true, mine: true }));
+  };
+  let plan = null;
+  try { plan = JSON.parse(store.get('plan')); } catch { /* asked again below */ }
+  const thanks = ui.el('p', { textContent: 'thank you. it’s waiting for you.' });
+  // a different browser came back than the one that left
+  if (!plan) ui.panel(thanks, planForm(ui, { go: ['open the window'], done: open }));
+  else ui.panel(thanks, ui.el('div', { className: 'row' }, ui.el('button', { className: 'plate', textContent: 'open the window', onclick: () => open(plan) })));
   Object.assign(g.cam, atTheSlot(g));
 } else intro();
 
