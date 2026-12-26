@@ -90,7 +90,8 @@ g.finished = (d) => {
   if (!d.mine) {
     ui.panel(
       el('p', { textContent: `${name} left on ${niceDate(d.on)}${d.by ? `. ${d.by} opened the window` : ''}.` }),
-      el('div', { className: 'row' }, again()),
+      el('p', { textContent: 'the next game is about a man who’s three pixels tall and hasn’t got any clothes.' }),
+      el('div', { className: 'row' }, el('button', { className: 'plain', textContent: 'play a dollar short', onclick: () => window.open('https://cole-godfrey.github.io/a-dollar-short/', framed ? '_blank' : '_self') }), again()),
     );
     return;
   }
