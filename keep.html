@@ -81,12 +81,29 @@ dialog .plain { margin-top: 20px; }
   #caption { bottom: max(26px, calc(env(safe-area-inset-bottom) + 14px)); font-size: 22px; }
   body { font-size: 19px; }
 }
+/* a phone held sideways */
 @media (max-height: 520px) {
   body { font-size: 17px; }
   h1 { font-size: 54px; }
-  #intro, #slot { gap: 10px; }
+  nav { right: auto; left: max(12px, env(safe-area-inset-left)); }
+  #intro, #slot {
+    display: flex; flex-direction: column; gap: 10px; left: 55%; right: max(16px, env(safe-area-inset-right)); top: 0; bottom: 0; transform: none;
+    padding: 8px 4px; overflow-y: auto; overscroll-behavior: contain;
+  }
+  #intro > *, #slot > * { flex: none; }
+  #intro > :first-child, #slot > :first-child { margin-top: auto; }
+  #intro > :last-child, #slot > :last-child { margin-bottom: auto; }
+  #intro .row, #slot .row { gap: 4px 22px; margin-top: 0; }
   #caption { font-size: 19px; bottom: 8px; }
   #caption small { font-size: 16px; }
+  .plate { min-height: 44px; padding: 7px 20px 9px; }
+  .small { font-size: 15px; }
+  form { grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+  form > * { grid-column: 1 / -1; }
+  form > .field { grid-column: auto; align-content: end; }
+  fieldset { gap: 4px; }
+  legend { margin-bottom: 4px; }
+  label.field input { font-size: 22px; }
 }
 
 .home { background: #1c120d; }
