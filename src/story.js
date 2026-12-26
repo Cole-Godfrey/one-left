@@ -520,7 +520,7 @@ export function atTheSlot(g) {
   const [x, y] = centreOf(LAMP);
   if (view.tall) {
     // window and plate go above whatever is open in the panel
-    const free = g.ui.slot.hidden ? view.h * 0.56 : Math.max(view.h * 0.3, g.ui.slot.getBoundingClientRect().top - 6);
+    const free = g.ui.slot.hidden ? view.h * 0.56 : Math.max(view.h * 0.3, (g.ui.slot.firstElementChild || g.ui.slot).getBoundingClientRect().top - 6);
     const zoom = Math.min(view.w / 1.32, (free - 10) / 1.22);
     return { x: x - 0.02, y: y - 0.5 + (view.h / 2 - 10) / zoom, zoom };
   }

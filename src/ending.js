@@ -87,7 +87,7 @@ function askForADollar(g, door) {
   function choose() {
     ui.panel(planForm(ui, {
       go: ['put in ', el('b', { textContent: door.price })],
-      small: 'you pay on stripe’s page and come straight back. the money goes to cole godfrey, who put this online. your statement will say “universal”, the name of the stripe account.',
+      small: 'you pay on stripe’s page and come straight back. the money goes to cole godfrey, and your statement will say “universal”.',
       back: first,
       done(plan) {
         if (!HERE && !framed) {
