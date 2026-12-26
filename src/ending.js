@@ -4,8 +4,8 @@ import { coin as coinPicture, openedTag } from './items.js';
 import { canvas, dice, plate } from './paint.js';
 import { centreOf } from './scene.js';
 import { howLong, niceDate, shortDate } from './ui.js';
-import { packed, clean } from './plan.js';
-import { SITE, framed } from './site.js';
+import { packed, payLink, clean } from './plan.js';
+import { SITE, HERE, framed } from './site.js';
 import { atTheSlot } from './story.js';
 import { LAMP } from './wall.js';
 
@@ -88,11 +88,13 @@ function askForADollar(g, door) {
       small: 'you pay on stripe’s page and come straight back here. it shows up as “universal” on your statement.',
       back: first,
       done(plan) {
-        try { localStorage.setItem('one-left-plan', JSON.stringify(plan)); } catch { /* the reference below still has it */ }
-        const link = new URL(door.pay);
-        link.searchParams.set('client_reference_id', packed(plan));
-        if (!framed) { location.href = link; return; }
-        open(link, '_blank');
+        if (!HERE && !framed) {
+          try { localStorage.setItem('one-left-plan', JSON.stringify(plan)); } catch { /* asked again afterwards */ }
+          location.href = payLink(door, plan);
+          return;
+        }
+        // stripe comes back to our own site, so that is where the choice has to be kept
+        open(`${SITE}?pay#${packed(plan)}`, '_blank');
         ui.panel(el('p', { textContent: 'stripe’s page is open in another tab. it brings you to the game when you’ve paid.' }), el('div', { className: 'row' }, el('button', { className: 'plain', textContent: 'back', onclick: first })));
       },
     }));

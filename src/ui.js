@@ -61,7 +61,7 @@ export function fillAbout(ui, door) {
       ...q('what if two people pay at once?', 'the payment page closes after one sale. if a second payment still gets through, it’s refunded in full.'),
     ]),
     ...q('does it track me?', 'no. there are no cookies, ads or analytics. your progress is kept in your own browser.'),
-    el('p', {}, el('br'), 'the code is on ', el('a', { href: 'https://github.com/Cole-Godfrey/one-left', textContent: 'github' }), '.'),
+    el('p', {}, el('br'), 'the code is on ', el('a', { href: 'https://github.com/Cole-Godfrey/one-left', target: '_blank', textContent: 'github' }), '.'),
     el('button', { className: 'plain', textContent: 'close' }),
   );
   ui.about.lastChild.dataset.close = '1';

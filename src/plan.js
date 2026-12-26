@@ -13,4 +13,10 @@ export function unpacked(s) {
   } catch { return null; }
 }
 
+export function payLink(door, plan) {
+  const link = new URL(door.pay);
+  link.searchParams.set('client_reference_id', packed(plan));
+  return link.href;
+}
+
 export const clean = (s, max) => s.replace(/[|\u0000-\u001f]/g, '').trim().slice(0, max);

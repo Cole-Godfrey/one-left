@@ -1,7 +1,7 @@
 import { createGame } from './game.js';
 import { listen } from './input.js';
 import { createUi, fillAbout, niceDate } from './ui.js';
-import { packed, unpacked } from './plan.js';
+import { packed, unpacked, payLink } from './plan.js';
 import { story, wake, dress, atTheSlot } from './story.js';
 import { ending, opens, planForm } from './ending.js';
 import { HERE, framed } from './site.js';
@@ -29,6 +29,18 @@ await Promise.all([
   askDoor(),
   Promise.race([Promise.all([document.fonts.load('40px goudy'), document.fonts.load('40px hand')]), new Promise((r) => setTimeout(r, 2500))]),
 ]);
+
+const asked = new URLSearchParams(location.search);
+// sent on by a copy of the game on another site
+if (asked.has('pay')) {
+  const plan = unpacked(location.hash.slice(1));
+  if (plan && door.now.pay && !door.now.open) {
+    store.set('plan', JSON.stringify(plan));
+    location.replace(payLink(door.now, plan));
+    await new Promise(() => {});
+  }
+  history.replaceState(null, '', location.pathname);
+}
 
 const g = createGame(canvas, ui);
 if (!g) {
@@ -138,7 +150,7 @@ function intro() {
 }
 
 // back from the payment page
-if (new URLSearchParams(location.search).has('thanks')) {
+if (asked.has('thanks')) {
   history.replaceState(null, '', location.pathname);
   view = null;
   fit();
