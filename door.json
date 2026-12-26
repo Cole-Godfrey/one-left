@@ -1,7 +1,9 @@
 {
-  "open": false,
+  "open": true,
+  "how": "home",
+  "name": "Peepee Poopoo",
+  "by": "69_________________",
+  "on": "2026-12-25",
   "price": "$1.40",
-  "fee": "40 cents",
-  "pay": "https://buy.stripe.com/8x2eVe4P53ZR8lE84q1RC06",
-  "since": "2026-12-26T02:23:19Z"
+  "fee": "40 cents"
 }
