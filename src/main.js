@@ -1,0 +1,180 @@
+import { createGame } from './game.js';
+import { listen } from './input.js';
+import { createUi, fillAbout, niceDate } from './ui.js';
+import { packed, unpacked } from './plan.js';
+import { story, wake, dress, atTheSlot } from './story.js';
+import { ending, opens } from './ending.js';
+import { NIGHTS } from './nights.js';
+import { LAMP } from './wall.js';
+import { centreOf } from './scene.js';
+
+const canvas = document.getElementById('wall');
+const ui = createUi();
+const store = {
+  get(k) { try { return localStorage.getItem(`one-left-${k}`); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(`one-left-${k}`, v); } catch { /* private window */ } },
+};
+
+// has somebody opened the window yet?
+const door = { now: { open: false, price: '$1.40', fee: '40 cents', pay: null, since: null } };
+async function askDoor() {
+  try {
+    const r = await fetch(`door.json?${Math.floor(Date.now() / 20000)}`, { cache: 'no-store' });
+    if (r.ok) door.now = { ...await r.json(), mine: door.now.mine };
+  } catch { /* offline, keep what we have */ }
+}
+
+await Promise.all([
+  askDoor(),
+  Promise.race([Promise.all([document.fonts.load('40px goudy'), document.fonts.load('40px hand')]), new Promise((r) => setTimeout(r, 2500))]),
+]);
+
+const g = createGame(canvas, ui);
+if (!g) {
+  document.body.append(ui.el('p', { className: 'sorry', textContent: 'this game needs webgl 2, which this browser doesn’t have or has turned off.' }));
+  throw new Error('no webgl2');
+}
+window.oneLeft = g;
+g.scene.resize(innerWidth, innerHeight, 1);
+
+g.quality = 1;
+function fit() {
+  // sharp on phones, but not more pixels than a laptop can fill
+  const most = Math.sqrt(3.6e6 / (innerWidth * innerHeight));
+  g.scene.resize(innerWidth, innerHeight, Math.max(0.75, Math.min(devicePixelRatio || 1, 2, most) * g.quality));
+  const v = view?.();
+  if (v) Object.assign(g.cam, v);
+}
+
+// before you start you only see its eyes
+let view = () => {
+  const { w, h, tall } = g.scene.view;
+  const [x, y] = centreOf(LAMP);
+  if (tall) {
+    // window above, name plate just clear of the title
+    const free = ui.intro.getBoundingClientRect().top - 8;
+    const zoom = Math.min(w * 0.88, free / 1.24);
+    const mid = free - 0.69 * zoom;
+    return { x, y: y + (h / 2 - mid) / zoom, zoom };
+  }
+  const zoom = Math.min((h * 0.74) / 0.95, (w * 0.46) / 0.95);
+  return { x: x + ((0.5 - 0.31) * w) / zoom, y: y + 0.03, zoom };
+};
+
+let resizing;
+addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(fit, 120); });
+listen(canvas, g);
+fillAbout(ui, door.now);
+ui.mute = () => ui.showMute(g.sound.toggle());
+ui.showMute(g.sound.muted);
+
+g.saved = (n) => store.set('night', n);
+const again = () => ui.el('button', { className: 'plain', textContent: 'play again', onclick: () => location.assign(location.pathname) });
+g.finished = (d) => {
+  store.set('night', 0);
+  const { el } = ui;
+  const name = d.name && d.name !== 'misc.' ? d.name : 'it';
+  if (!d.mine) {
+    ui.panel(
+      el('p', { textContent: `${name} left on ${niceDate(d.on)}${d.by ? `. ${d.by} opened the window` : ''}.` }),
+      el('div', { className: 'row' }, again()),
+    );
+    return;
+  }
+  const kept = d.how === 'home';
+  ui.panel(
+    el('p', { textContent: 'thank you.' }),
+    el('p', { textContent: 'you opened it for everyone. give it a few hours and they’ll all see what you chose.' }),
+    kept ? el('p', { textContent: `${name} has a page of its own now. keep the link, or save it as a file. it works offline.` }) : '',
+    el('div', { className: 'row' },
+      kept ? el('a', { className: 'plate', href: `home.html#${packed(d)}`, textContent: `visit ${name}` }) : '',
+      again()),
+  );
+};
+
+function begin(from) {
+  g.sound.start();
+  ui.intro.classList.add('gone');
+  setTimeout(() => { ui.intro.hidden = true; }, 600);
+  view = null;
+  g.canHurry = true;
+  canvas.focus({ preventScroll: true });
+  const end = (game) => ending(game, door);
+  g.run((function* () {
+    if (from === 0) yield* wake(g);
+    else { g.lampTo = 1; yield* g.move(g.home, 1.6); }
+    yield* story(g, from, end);
+  })());
+}
+
+function intro() {
+  const d = door.now;
+  g.lampOn = g.lampTo = 0;
+  g.dimTo = 0;
+  g.setNight(0);
+  g.drums.set(NIGHTS[0].turns);
+  const deal = ui.intro.querySelector('.deal');
+  deal.textContent = d.open
+    ? `the last window cost a dollar and could only be opened once. somebody did it on ${niceDate(d.on)}.`
+    : 'at the end there’s a window that costs a dollar. it can only be opened once, by one person, for everyone.';
+  const night = Math.min(6, +(store.get('night') || 0));
+  const again = document.getElementById('again');
+  document.getElementById('play').onclick = () => begin(0);
+  if (night > 0) {
+    dress(g, night);
+    again.hidden = false;
+    again.textContent = `carry on from ${night < 6 ? NIGHTS[night].day : 'sunday'}`;
+    again.onclick = () => begin(night);
+  } else dress(g, 0);
+  const mine = store.get('mine');
+  if (mine && unpacked(mine)?.how === 'home') again.after(ui.el('a', { href: `home.html#${mine}`, textContent: `visit ${unpacked(mine).name}` }));
+  fit();
+  g.run((function* () {
+    const c = g.critter;
+    c.m.nextBlink = 1.4;
+    for (;;) { yield; const p = g.pointer; c.look = p && g.time - p.at < 4 ? [p.x, p.y] : null; }
+  })());
+}
+
+// back from the payment page
+if (new URLSearchParams(location.search).has('thanks')) {
+  let plan = { how: 'home', name: 'misc.', by: '' };
+  try { plan = { ...plan, ...JSON.parse(store.get('plan')) }; } catch { /* use the plain ending */ }
+  plan.on = new Date().toISOString().slice(0, 10);
+  store.set('mine', packed(plan));
+  history.replaceState(null, '', location.pathname);
+  view = null;
+  fit();
+  dress(g, 6);
+  g.setNight(5);
+  g.drums.set(NIGHTS[5].turns);
+  g.drums.handles.fill(0);
+  g.chains = [];
+  g.setPrice('$1', '$2');
+  g.setMarks(13);
+  g.dimTo = 0;
+  ui.intro.hidden = true;
+  ui.panel(ui.el('p', { textContent: 'thank you. it’s waiting for you.' }), ui.el('div', { className: 'row' }, ui.el('button', { className: 'plate', textContent: 'open the window', onclick: () => {
+    g.sound.start();
+    ui.closePanel();
+    g.run(opens(g, { ...plan, open: true, mine: true }));
+  } })));
+  Object.assign(g.cam, atTheSlot(g));
+} else intro();
+
+setInterval(() => { if (!document.hidden && !door.now.open) askDoor(); }, 45000);
+
+let last = performance.now(), slow = 0, frames = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  // draw fewer pixels if this device can't keep up
+  frames++;
+  if (frames > 40) slow = slow * 0.97 + (now - last > 27 ? 0.03 : 0);
+  if (slow > 0.6 && g.quality > 0.5) { g.quality *= 0.78; slow = 0; frames = 0; fit(); }
+  last = now;
+  g.update(Math.max(dt, 0.001));
+  g.draw();
+}
+requestAnimationFrame(frame);
+document.addEventListener('visibilitychange', () => { g.sound.pause(document.hidden); last = performance.now(); slow = 0; });
